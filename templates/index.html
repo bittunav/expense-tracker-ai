@@ -7,11 +7,17 @@
 <title>Expense Tracker Dashboard</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
+
+<script>
+tailwind.config = {
+  darkMode: "class"
+}
+</script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 </head>
 
-<body class="bg-slate-900 text-slate-100">
+<body class="bg-white text-gray-900 dark:bg-slate-900 dark:text-slate-100"></body>
 
 <div class="max-w-6xl mx-auto p-6">
 
@@ -25,7 +31,12 @@ Expense Tracker
 
 <div class="flex gap-4 items-center">
 
-<span class="text-sm text-gray-300">
+<button onclick="toggleTheme()" 
+class="bg-gray-300 dark:bg-slate-700 px-3 py-2 rounded text-sm">
+🌙 / ☀️
+</button>
+
+<span class="text-sm text-gray-700 dark:text-gray-300">
 Hello, {{current_user.username}}
 </span>
 
@@ -61,10 +72,8 @@ Export CSV
 </a>
 </div>
 
-<span class="bg-slate-800 px-3 py-1 rounded font-bold">
-
+<span class="bg-gray-200 dark:bg-slate-800 px-3 py-1 rounded font-bold">
 &#8377;{{'%.2f'|format(total or 0)}}
-
 </span>
 
 </div>
@@ -73,7 +82,7 @@ Export CSV
 
 <!-- ADD EXPENSE -->
 
-<div class="bg-slate-800 p-4 rounded mb-6">
+<div class="bg-white dark:bg-slate-800 p-4 rounded mb-6 shadow">
 
 <h2 class="text-xl mb-3">Add Expense</h2>
 
@@ -122,8 +131,8 @@ Add Expense
 
 <!-- EXPENSE TABLE -->
 
-<div class="bg-slate-800 rounded mb-6">
-<div class="bg-slate-800 p-4 rounded mb-6">
+<div class="bg-white dark:bg-slate-800 rounded mb-6 shadow">
+<div class="bg-white dark:bg-slate-800 p-4 rounded mb-6">
 
 <form method="get" action="/">
 
@@ -154,7 +163,7 @@ Filter
 
 <table class="w-full text-sm">
 
-<thead class="bg-slate-700">
+<thead class="bg-gray-200 dark:bg-slate-700">
 
 <tr>
 
@@ -172,7 +181,7 @@ Filter
 
 {% for e in expenses %}
 
-<tr class="border-t border-slate-700">
+<tr class="border-t border-gray-300 dark:border-slate-700">
 
 <td class="p-3">{{e.date}}</td>
 
@@ -225,19 +234,19 @@ Delete
 
 <div class="grid grid-cols-2 gap-6">
 
-<div class="bg-slate-800 p-4 rounded">
+<div class="bg-white dark:bg-slate-800 p-4 rounded shadow">
 
 <h3 class="mb-3">Expenses by Category</h3>
 
-<canvas id="catChart"></canvas>
+<canvas id="catChart" class="max-h-64"></canvas>
 
 </div>
 
-<div class="bg-slate-800 p-4 rounded">
+<div class="bg-white dark:bg-slate-800 p-4 rounded shadow">
 
 <h3 class="mb-3">Expenses Over Time</h3>
 
-<canvas id="dayChart"></canvas>
+<canvas id="dayChart" class="max-h-64"></canvas>
 
 </div>
 
@@ -246,11 +255,42 @@ Delete
 </div>
 <!-- CHATBOT -->
 
-<div class="fixed bottom-6 right-6 w-80 bg-slate-800 p-4 rounded-xl">
+<div class="fixed bottom-6 right-6 w-80 bg-white dark:bg-slate-800 p-4 rounded-xl shadow">
 
 <h3 class="text-sm mb-2">💬 Expense AI Assistant</h3>
 
 <div id="chatbox" class="h-40 overflow-y-auto text-sm mb-3"></div>
+
+<div id="chatbox" class="h-40 overflow-y-auto text-sm mb-3"></div>
+
+<div class="flex flex-wrap gap-2 mb-3 text-xs">
+
+<button onclick="quickMsg('total expense')" 
+class="bg-gray-200 dark:bg-slate-700 px-2 py-1 rounded">
+Total
+</button>
+
+<button onclick="quickMsg('today expense')" 
+class="bg-gray-200 dark:bg-slate-700 px-2 py-1 rounded">
+Today
+</button>
+
+<button onclick="quickMsg('food expense')" 
+class="bg-gray-200 dark:bg-slate-700 px-2 py-1 rounded">
+Food
+</button>
+
+<button onclick="quickMsg('transport expense')" 
+class="bg-gray-200 dark:bg-slate-700 px-2 py-1 rounded">
+Transport
+</button>
+
+<button onclick="quickMsg('highest expense')" 
+class="bg-gray-200 dark:bg-slate-700 px-2 py-1 rounded">
+Highest
+</button>
+
+</div>
 
 <div class="flex gap-2">
 
@@ -302,9 +342,32 @@ data:dayValues
 
 // CHATBOT FUNCTION
 
+// LOAD CHAT HISTORY
+window.onload = function(){
+
+let savedChat = localStorage.getItem("chatHistory");
+
+if(savedChat){
+document.getElementById("chatbox").innerHTML = savedChat;
+}
+
+}
+
+// SEND MESSAGE FUNCTION
+
 function sendMsg(){
 
 let msg=document.getElementById("msg").value;
+
+let chat=document.getElementById("chatbox");
+
+// show user message
+chat.innerHTML += `<div><b>You:</b> ${msg}</div>`;
+
+// typing effect
+chat.innerHTML += `<div id="typing"><b>Bot:</b> typing...</div>`;
+
+chat.scrollTop = chat.scrollHeight;
 
 fetch("/chat",{
 method:"POST",
@@ -316,12 +379,65 @@ body:JSON.stringify({message:msg})
 .then(res=>res.json())
 .then(data=>{
 
-let chat=document.getElementById("chatbox");
+// remove typing
+document.getElementById("typing").remove();
 
-chat.innerHTML += `<div><b>You:</b> ${msg}</div>`;
+// show bot reply
 chat.innerHTML += `<div><b>Bot:</b> ${data.reply}</div>`;
 
+chat.scrollTop = chat.scrollHeight;
+
+// save chat
+localStorage.setItem("chatHistory",chat.innerHTML);
+
 });
+
+// clear input
+document.getElementById("msg").value="";
+
+}
+
+function quickMsg(text){
+
+document.getElementById("msg").value=text;
+
+sendMsg();
+
+}
+
+let savedChat = localStorage.getItem("chatHistory");
+
+if(savedChat){
+document.getElementById("chatbox").innerHTML = savedChat;
+}
+
+
+
+
+
+
+
+// DARK MODE CODE
+
+// Load theme on startup
+if (localStorage.getItem("theme") === "dark") {
+    document.documentElement.classList.add("dark");
+}
+
+// Toggle function
+function toggleTheme(){
+
+    if(document.documentElement.classList.contains("dark")){
+
+        document.documentElement.classList.remove("dark");
+        localStorage.setItem("theme","light");
+
+    }else{
+
+        document.documentElement.classList.add("dark");
+        localStorage.setItem("theme","dark");
+
+    }
 
 }
 

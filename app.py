@@ -318,7 +318,25 @@ def chat():
             .filter_by(user_id=current_user.id, category="Food").scalar()
 
         return {"reply": f"You spent ₹{total or 0} on food"}
-
+    
+    elif "transport" in message:
+        total = db.session.query(func.sum(Expense.amount))\
+            .filter_by(user_id=current_user.id, category="Transport").scalar()
+        return {"reply": f"You spent ₹{total or 0} on transport"}
+    
+    elif "month" in message:
+        today = date.today()
+        total = db.session.query(func.sum(Expense.amount))\
+            .filter_by(user_id=current_user.id)\
+                .filter(func.strftime('%Y-%m', Expense.date) == today.strftime('%Y-%m')).scalar()
+        return {"reply": f"You spent ₹{total or 0} this month"}
+    
+    elif "highest" in message:
+        exp = Expense.query.filter_by(user_id=current_user.id)\
+            .order_by(Expense.amount.desc()).first()
+        if exp:
+            return {"reply": f"Your highest expense was ₹{exp.amount} on {exp.description}"}
+        return {"reply": "No expenses found"}
 
     else:
         return {"reply": "Sorry, I didn't understand your question."}
