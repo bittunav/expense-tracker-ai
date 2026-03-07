@@ -1,3 +1,5 @@
+from groq import Groq
+import os
 from flask import Flask, render_template, request, redirect, url_for, flash, Response
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, login_user, login_required, logout_user, current_user, UserMixin
@@ -10,6 +12,8 @@ app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///expenses.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SECRET_KEY'] = 'my-secret-key'
+
+client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
 db = SQLAlchemy(app)
 
@@ -339,7 +343,20 @@ def chat():
         return {"reply": "No expenses found"}
 
     else:
-        return {"reply": "Sorry, I didn't understand your question."}
+        prompt = f"""You are an AI assistant for an expense tracker app.
+        The user is asking a question about their expenses.
+        User question:
+        {message}
+        Answer briefly and clearly.
+        """
+
+        response = client.chat.completions.create(
+            model="llama-3.1-8b-instant",
+            messages=[{"role": "user", "content": prompt}]
+        )
+
+        reply = response.choices[0].message.content
+        return {"reply": reply}
     
     
 # ---------------- RUN SERVER ----------------
